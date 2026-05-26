@@ -1,49 +1,48 @@
 package com.studentmanagement.dao;
 
 import com.studentmanagement.model.Student;
-import com.studentmanagement.util.DatabaseConnection;
-
-import java.sql.*;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 /**
- * Student Data Access Object (DAO)
- * Handles all database operations for Student entity
- * Implements CRUD operations using JDBC and PreparedStatements
+ * Student Data Access Object (DAO) - Demo/In-Memory Version
+ * Uses in-memory storage for demonstration without MySQL
+ * Implements same interface as JDBC version for easy switching
  */
 public class StudentDAO {
     
-    private Connection connection;
+    private static List<Student> students = new ArrayList<>();
+    private static int nextId = 1;
     
     /**
-     * Constructor - Initializes database connection
-     * 
-     * @throws SQLException if connection fails
+     * Constructor - Initialize with sample data
      */
-    public StudentDAO() throws SQLException {
-        this.connection = DatabaseConnection.getConnection();
+    public StudentDAO() {
+        // Initialize with sample data if empty
+        if (students.isEmpty()) {
+            initializeSampleData();
+        }
     }
     
     /**
-     * Create/Add a new student to database
-     * 
-     * @param student Student object to add
-     * @return true if student added successfully, false otherwise
+     * Initialize with sample student data
+     */
+    private void initializeSampleData() {
+        students.add(new Student(nextId++, "Rajesh Kumar", "rajesh@email.com", "9876543210", "Computer Science", 8.50));
+        students.add(new Student(nextId++, "Priya Sharma", "priya@email.com", "9123456789", "Electronics", 9.20));
+        students.add(new Student(nextId++, "Amit Patel", "amit@email.com", "8765432109", "Mechanical", 7.80));
+        students.add(new Student(nextId++, "Neha Singh", "neha@email.com", "7654321098", "Computer Science", 9.00));
+        students.add(new Student(nextId++, "Vikram Desai", "vikram@email.com", "6543210987", "Information Technology", 8.30));
+    }
+    
+    /**
+     * Create/Add a new student
      */
     public boolean addStudent(Student student) {
-        String sql = "INSERT INTO students (name, email, phone, department, cgpa) VALUES (?, ?, ?, ?, ?)";
-        
-        try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
-            pstmt.setString(1, student.getName());
-            pstmt.setString(2, student.getEmail());
-            pstmt.setString(3, student.getPhone());
-            pstmt.setString(4, student.getDepartment());
-            pstmt.setDouble(5, student.getCgpa());
-            
-            int rowsAffected = pstmt.executeUpdate();
-            return rowsAffected > 0;
-        } catch (SQLException e) {
+        try {
+            student.setStudentId(nextId++);
+            students.add(student);
+            return true;
+        } catch (Exception e) {
             System.err.println("✗ Error adding student: " + e.getMessage());
             return false;
         }
@@ -51,90 +50,54 @@ public class StudentDAO {
     
     /**
      * Retrieve a student by ID
-     * 
-     * @param studentId ID of student to retrieve
-     * @return Student object if found, null otherwise
      */
     public Student getStudentById(int studentId) {
-        String sql = "SELECT * FROM students WHERE student_id = ?";
-        
-        try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
-            pstmt.setInt(1, studentId);
-            
-            try (ResultSet rs = pstmt.executeQuery()) {
-                if (rs.next()) {
-                    return mapResultSetToStudent(rs);
-                }
+        for (Student s : students) {
+            if (s.getStudentId() == studentId) {
+                return s;
             }
-        } catch (SQLException e) {
-            System.err.println("✗ Error retrieving student: " + e.getMessage());
         }
-        
         return null;
     }
     
     /**
-     * Retrieve all students from database
-     * 
-     * @return List of all Student objects
+     * Retrieve all students
      */
     public List<Student> getAllStudents() {
-        List<Student> students = new ArrayList<>();
-        String sql = "SELECT * FROM students ORDER BY student_id ASC";
-        
-        try (Statement stmt = connection.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-            
-            while (rs.next()) {
-                students.add(mapResultSetToStudent(rs));
-            }
-        } catch (SQLException e) {
-            System.err.println("✗ Error retrieving all students: " + e.getMessage());
-        }
-        
-        return students;
+        return new ArrayList<>(students);
     }
     
     /**
-     * Update an existing student's information
-     * 
-     * @param student Student object with updated information
-     * @return true if student updated successfully, false otherwise
+     * Update an existing student
      */
     public boolean updateStudent(Student student) {
-        String sql = "UPDATE students SET name = ?, email = ?, phone = ?, department = ?, cgpa = ? WHERE student_id = ?";
-        
-        try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
-            pstmt.setString(1, student.getName());
-            pstmt.setString(2, student.getEmail());
-            pstmt.setString(3, student.getPhone());
-            pstmt.setString(4, student.getDepartment());
-            pstmt.setDouble(5, student.getCgpa());
-            pstmt.setInt(6, student.getStudentId());
-            
-            int rowsAffected = pstmt.executeUpdate();
-            return rowsAffected > 0;
-        } catch (SQLException e) {
+        try {
+            for (int i = 0; i < students.size(); i++) {
+                if (students.get(i).getStudentId() == student.getStudentId()) {
+                    students.set(i, student);
+                    return true;
+                }
+            }
+            return false;
+        } catch (Exception e) {
             System.err.println("✗ Error updating student: " + e.getMessage());
             return false;
         }
     }
     
     /**
-     * Delete a student from database by ID
-     * 
-     * @param studentId ID of student to delete
-     * @return true if student deleted successfully, false otherwise
+     * Delete a student by ID
      */
     public boolean deleteStudent(int studentId) {
-        String sql = "DELETE FROM students WHERE student_id = ?";
-        
-        try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
-            pstmt.setInt(1, studentId);
-            
-            int rowsAffected = pstmt.executeUpdate();
-            return rowsAffected > 0;
-        } catch (SQLException e) {
+        try {
+            for (int i = 0; i < students.size(); i++) {
+                if (students.get(i).getStudentId() == studentId) {
+                    students.remove(i);
+                    return true;
+                }
+            }
+            return false;
+        } catch (Exception e) {
             System.err.println("✗ Error deleting student: " + e.getMessage());
             return false;
         }
@@ -142,87 +105,33 @@ public class StudentDAO {
     
     /**
      * Search students by name
-     * 
-     * @param name Name or partial name to search
-     * @return List of matching Student objects
      */
     public List<Student> searchStudentsByName(String name) {
-        List<Student> students = new ArrayList<>();
-        String sql = "SELECT * FROM students WHERE name LIKE ? ORDER BY student_id ASC";
-        
-        try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
-            pstmt.setString(1, "%" + name + "%");
-            
-            try (ResultSet rs = pstmt.executeQuery()) {
-                while (rs.next()) {
-                    students.add(mapResultSetToStudent(rs));
-                }
+        List<Student> result = new ArrayList<>();
+        for (Student s : students) {
+            if (s.getName().toLowerCase().contains(name.toLowerCase())) {
+                result.add(s);
             }
-        } catch (SQLException e) {
-            System.err.println("✗ Error searching students: " + e.getMessage());
         }
-        
-        return students;
+        return result;
     }
     
     /**
-     * Get total count of students in database
-     * 
-     * @return Total number of students
+     * Get total count of students
      */
     public int getTotalStudents() {
-        String sql = "SELECT COUNT(*) FROM students";
-        
-        try (Statement stmt = connection.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-            
-            if (rs.next()) {
-                return rs.getInt(1);
-            }
-        } catch (SQLException e) {
-            System.err.println("✗ Error getting total students: " + e.getMessage());
-        }
-        
-        return 0;
+        return students.size();
     }
     
     /**
-     * Check if a student exists by ID
-     * 
-     * @param studentId ID to check
-     * @return true if student exists, false otherwise
+     * Check if a student exists
      */
     public boolean studentExists(int studentId) {
-        String sql = "SELECT 1 FROM students WHERE student_id = ?";
-        
-        try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
-            pstmt.setInt(1, studentId);
-            
-            try (ResultSet rs = pstmt.executeQuery()) {
-                return rs.next();
+        for (Student s : students) {
+            if (s.getStudentId() == studentId) {
+                return true;
             }
-        } catch (SQLException e) {
-            System.err.println("✗ Error checking student existence: " + e.getMessage());
         }
-        
         return false;
-    }
-    
-    /**
-     * Helper method to map ResultSet row to Student object
-     * 
-     * @param rs ResultSet containing student data
-     * @return Student object
-     * @throws SQLException if result set access fails
-     */
-    private Student mapResultSetToStudent(ResultSet rs) throws SQLException {
-        return new Student(
-                rs.getInt("student_id"),
-                rs.getString("name"),
-                rs.getString("email"),
-                rs.getString("phone"),
-                rs.getString("department"),
-                rs.getDouble("cgpa")
-        );
     }
 }

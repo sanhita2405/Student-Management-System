@@ -2,15 +2,16 @@ package com.studentmanagement;
 
 import com.studentmanagement.model.Student;
 import com.studentmanagement.dao.StudentDAO;
-import com.studentmanagement.util.DatabaseConnection;
 
-import java.sql.SQLException;
 import java.util.List;
 import java.util.Scanner;
 
 /**
  * Student Management System - Main Application
  * Menu-driven console application for managing student records
+ * 
+ * DEMO VERSION: Uses in-memory storage (no database required)
+ * For production, replace StudentDAO with JDBC version and uncomment DatabaseConnection
  * 
  * Features:
  * - Add new students
@@ -31,20 +32,13 @@ public class StudentManagementApp {
      */
     public static void main(String[] args) {
         try {
-            // Initialize database connection
+            // Initialize application
             System.out.println("================================");
             System.out.println("  Student Management System");
+            System.out.println("    (Demo - In-Memory Version)");
             System.out.println("================================\n");
-            
-            // Test database connection
-            if (!DatabaseConnection.testConnection()) {
-                System.err.println("\n✗ Failed to connect to database!");
-                System.err.println("Please ensure:");
-                System.err.println("1. MySQL server is running");
-                System.err.println("2. Database 'student_management_db' exists");
-                System.err.println("3. Database credentials are correct in DatabaseConnection.java");
-                return;
-            }
+            System.out.println("✓ Application initialized successfully!");
+            System.out.println("✓ Using in-memory storage with sample data\n");
             
             // Initialize DAO and Scanner
             studentDAO = new StudentDAO();
@@ -53,7 +47,7 @@ public class StudentManagementApp {
             // Display main menu
             displayMainMenu();
             
-        } catch (SQLException e) {
+        } catch (Exception e) {
             System.err.println("✗ Application Error: " + e.getMessage());
             e.printStackTrace();
         } finally {
@@ -61,7 +55,6 @@ public class StudentManagementApp {
             if (scanner != null) {
                 scanner.close();
             }
-            DatabaseConnection.closeConnection();
         }
     }
     
