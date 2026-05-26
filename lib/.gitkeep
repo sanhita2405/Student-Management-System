@@ -1,0 +1,2 @@
+# This file ensures the lib directory exists in the repository
+# Place mysql-connector-java-X.X.X.jar in this directory
